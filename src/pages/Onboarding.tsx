@@ -43,7 +43,8 @@ export default function Onboarding() {
   const [terms, setTerms] = useState(false)
   const [wTouched, setWTouched] = useState(false)
   const [hTouched, setHTouched] = useState(false)
-
+  const [taken, setTaken] = useState({ email: false, user: false })
+  const [touched, setTouched] = useState({ email: false, user: false })
   const [f, setF] = useState({
     email: '', username: '', password: '',
     name: '', birth: '', goal: '',
@@ -88,10 +89,25 @@ export default function Onboarding() {
 
 
   const TOTAL = 9 // paso 0 + 8 preguntas
+  const normEmail = (s: string) => s.trim().toLowerCase()
+  const validEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)
+
+
+  /** true = disponible (o no se pudo comprobar: el registro lo decide) */
+  const checkTaken = async (): Promise<boolean> => {
+    const email = normEmail(f.email), user = f.username.trim()
+    if (!validEmail(email) || user.length < 3) return true
+    const { data, error } = await supabase.rpc('check_signup', { p_email: email, p_username: user })
+    if (error || !data) return true
+    const t = { email: !!data.email_taken, user: !!data.username_taken }
+    setTaken(t)
+    return !t.email && !t.user
+  }
 
   const canNext = (): boolean => {
     switch (step) {
-            case 0: return /\S+@\S+\.\S+/.test(f.email) && f.username.trim().length >= 3 && terms
+      case 0: return validEmail(normEmail(f.email)) && f.username.trim().length >= 3 && terms
+        && !taken.email && !taken.user
         && checkPassword(f.password, { username: f.username, email: f.email }).valid
       case 1: return f.name.trim().length > 0
       case 2: return !!f.birth && new Date(f.birth) < new Date()
@@ -105,13 +121,25 @@ export default function Onboarding() {
     }
   }
 
-    const createAccount = async () => {
+      const createAccount = async () => {
+    const email = normEmail(f.email)
     const { data, error } = await supabase.auth.signUp({
-      email: f.email.trim(),
+      email,
       password: f.password,
       options: { data: { username: f.username.trim() } },
     })
-    if (error) throw error
+    const dup = error?.code === 'user_already_exists' || /already|registered/i.test(error?.message ?? '')
+    if (dup || (!error && data.user && data.user.identities?.length === 0)) {
+      setTaken(t => ({ ...t, email: true }))
+      throw new Error('Ese correo ya tiene una cuenta. Inicia sesión o usa otro correo.')
+    }
+    if (error) {
+      if (/database error/i.test(error.message)) {
+        setTaken(t => ({ ...t, user: true }))
+        throw new Error('Ese nombre de usuario ya está en uso. Elige otro.')
+      }
+      throw error
+    }
     if (!data.session) throw new Error('Desactiva "Confirm email" en Supabase (Authentication → Providers → Email) para continuar.')
     await supabase.from('profiles')
       .update({ terms_accepted_at: new Date().toISOString(), terms_version: TERMS_VERSION }).eq('id', data.user!.id)
@@ -145,7 +173,10 @@ export default function Onboarding() {
     setError('')
     setBusy(true)
     try {
-      if (step === 0) await createAccount()
+            if (step === 0) {
+        if (!(await checkTaken())) return
+        await createAccount()
+      }
       if (step === 8) { await finish(); return }
       setStep(s => s + 1)
     } catch (e: any) {
@@ -163,8 +194,16 @@ export default function Onboarding() {
         <>
           <Link to="/" className="back">← Volver al inicio</Link>
           <h2>Crea tu cuenta</h2>
-          <input type="email" placeholder="Correo" value={f.email} onChange={e => set('email', e.target.value)} autoComplete="email" />
-          <input placeholder="Usuario (mín. 3 caracteres)" value={f.username} onChange={e => set('username', e.target.value)} autoComplete="username" />
+                    <input type="email" placeholder="Correo" value={f.email} autoComplete="email" inputMode="email"
+            onChange={e => { set('email', e.target.value); setTaken(t => ({ ...t, email: false })) }}
+            onBlur={() => { set('email', normEmail(f.email)); setTouched(t => ({ ...t, email: true })); checkTaken() }} />
+          {touched.email && f.email && !validEmail(normEmail(f.email)) && <p className="error">Escribe un correo válido, por ejemplo nombre@correo.com.</p>}
+          {taken.email && <p className="error">Ese correo ya tiene una cuenta. <Link to="/login" style={{ textDecoration: 'underline' }}>Inicia sesión</Link> o usa otro.</p>}
+
+          <input placeholder="Usuario (mín. 3 caracteres)" value={f.username} autoComplete="username"
+            onChange={e => { set('username', e.target.value); setTaken(t => ({ ...t, user: false })) }}
+            onBlur={() => { setTouched(t => ({ ...t, user: true })); checkTaken() }} />
+          {taken.user && <p className="error">Ese nombre de usuario ya está en uso. Elige otro.</p>}
           <PasswordField value={f.password} onChange={v => set('password', v)} showRules
             ctx={{ username: f.username, email: f.email }} autoComplete="new-password" />
             

@@ -5,6 +5,7 @@ import { calcAge } from '../lib/utils'
 import { resizeJpeg } from '../lib/image'
 import Icon from './Icons'
 import { MFIELDS, MIN_DAYS, feedback, periodStats, useProgressData, weightAt, type Tip } from '../lib/progress'
+import ConfirmDialog from './ConfirmDialog'
 
 interface Photo { id: number; angle: string; path: string; taken_at: string }
 const ANGLES: [string, string][] = [['frente', 'Frente'], ['lado', 'Lado'], ['espalda', 'Espalda']]
@@ -36,7 +37,10 @@ export default function ProgressPhotos() {
   const [cA, setCA] = useState('frente')
   const [bId, setBId] = useState<number | null>(null)
   const [aId, setAId] = useState<number | null>(null)
-
+  const [ask, setAsk] = useState<Photo | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [openM, setOpenM] = useState<Record<string, boolean>>({})
+  
   const load = async () => {
     const { data: rows } = await supabase.from('progress_photos').select('*')
       .order('taken_at', { ascending: true }).order('created_at', { ascending: true }).limit(300)
@@ -70,11 +74,12 @@ export default function ProgressPhotos() {
     finally { setBusy(false) }
   }
 
-  const del = async (p: Photo) => {
-    if (!window.confirm('¿Eliminar esta foto?')) return
+    const del = async (p: Photo) => {
+    setDeleting(true)
     await supabase.storage.from('progress-photos').remove([p.path])
     await supabase.from('progress_photos').delete().eq('id', p.id)
-    setView(null); setBId(null); setAId(null); load()
+    setDeleting(false); setAsk(null); setView(null); setBId(null); setAId(null)
+    load()
   }
 
   const age = calcAge(profile?.birth_date ?? null)
@@ -150,19 +155,38 @@ export default function ProgressPhotos() {
           </div>
           {photos === null && <p className="hint">Cargando...</p>}
           {photos && shown.length === 0 && <p className="hint">Aún no hay fotos. Sube la primera para empezar a comparar tu progreso.</p>}
-          {months.map(([k, ps]) => (
-            <div key={k}>
-              <h4 className="ph" style={{ textTransform: 'capitalize', marginTop: '.8rem' }}>{monthName(k)}</h4>
-              <div className="pgrid">
-                {ps.map(p => (
-                  <button className="pthumb" key={p.id} onClick={() => setView(p)}>
-                    {urls[p.path] ? <img src={urls[p.path]} alt={`${ALABEL[p.angle]} ${p.taken_at}`} /> : <span />}
-                    <small>{ALABEL[p.angle]} · {d12(p.taken_at).getDate()}</small>
-                  </button>
-                ))}
+                    {months.length > 1 && (
+            <button className="link" style={{ margin: '.2rem 0' }} onClick={() => {
+              const allOpen = months.every(([k], i) => openM[k] ?? i === 0)
+              const next: Record<string, boolean> = {}
+              months.forEach(([k]) => { next[k] = !allOpen })
+              setOpenM(next)
+            }}>
+              {months.every(([k], i) => openM[k] ?? i === 0) ? 'Ocultar todos los meses' : 'Mostrar todos los meses'}
+            </button>
+          )}
+          {months.map(([k, ps], idx) => {
+            const open = openM[k] ?? idx === 0
+            return (
+              <div key={k}>
+                <button className="mhead" aria-expanded={open} onClick={() => setOpenM(o => ({ ...o, [k]: !open }))}>
+                  <span style={{ textTransform: 'capitalize' }}>{monthName(k)}</span>
+                  <small>{ps.length} {ps.length === 1 ? 'foto' : 'fotos'}</small>
+                  <Icon name={open ? 'up' : 'down'} size={18} />
+                </button>
+                {open && (
+                  <div className="pgrid">
+                    {ps.map(p => (
+                      <button className="pthumb" key={p.id} onClick={() => setView(p)}>
+                        {urls[p.path] ? <img src={urls[p.path]} alt={`${ALABEL[p.angle]} ${p.taken_at}`} /> : <span />}
+                        <small>{ALABEL[p.angle]} · {d12(p.taken_at).getDate()}</small>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            )
+          })}
         </>
       )}
 
@@ -240,10 +264,15 @@ export default function ProgressPhotos() {
           <div className="viewer-in" onClick={e => e.stopPropagation()}>
             {urls[view.path] && <img src={urls[view.path]} alt="Foto de progreso" />}
             <p className="hint" style={{ textAlign: 'center', margin: '.4rem 0' }}>{ALABEL[view.angle]} · {fmt(view.taken_at)}</p>
-            <button className="btn dlg-out" onClick={() => del(view)}><Icon name="trash" size={16} /> Eliminar foto</button>
+                        <button className="btn dlg-out" onClick={() => setAsk(view)}><Icon name="trash" size={16} /> Eliminar foto</button>
             <button className="link" onClick={() => setView(null)}>Cerrar</button>
           </div>
         </div>
+      )}
+            {ask && (
+        <ConfirmDialog title="¿Eliminar esta foto?" ok="Sí, eliminar" busy={deleting}
+          text={`Se borrará tu foto de ${ALABEL[ask.angle].toLowerCase()} del ${fmt(ask.taken_at)}. Esta acción no se puede deshacer.`}
+          onCancel={() => setAsk(null)} onOk={() => del(ask)} />
       )}
     </>
   )

@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-
-
 const slides = [
   { n: '01', title: 'Entrena con un plan', text: 'Rutinas semanales según tu objetivo, tu nivel y los días que tienes disponibles.' },
   { n: '02', title: 'Come con criterio', text: 'Orientación de nutrición y suplementos basada en evidencia, sin promesas milagro.' },
@@ -22,7 +20,7 @@ export default function Landing() {
     <div className="landing">
       <img src="/Logo_GYM.png" alt="MioGym" className="brand-img" />
 
-      <div>
+      <div className="l-hero">
         <div className="carousel">
           <div className="track" style={{ transform: `translateX(-${i * 100}%)` }}>
             {slides.map(s => (
@@ -41,10 +39,12 @@ export default function Landing() {
         </div>
       </div>
 
-      <div>
+      <div className="l-panel">
+        <h2 className="l-title">Empieza hoy</h2>
+        <p className="l-sub">Crea tu cuenta en un minuto y arma tu plan de entrenamiento.</p>
         <Link to="/registro" className="btn primary">Registrarse</Link>
-        <Link to="/login" className="link">Ya tengo cuenta</Link>
-          <Link to="/terminos" className="link">Términos y condiciones</Link>
+        <Link to="/login" className="link alt">Ya tengo cuenta</Link>
+        <Link to="/terminos" className="link small">Términos y condiciones</Link>
       </div>
     </div>
   )

@@ -738,3 +738,52 @@ button.back{background:none;border:0;padding:0;font-family:inherit;cursor:pointe
 @media (min-width:1024px) and (hover:hover) and (pointer:fine){
 }
 }
+
+/* =====  Ajustes de navegador  ===== */
+.l-title,.l-sub{display:none}
+
+@media (min-width:768px){
+  /* Menú lateral: los botones ya no se estiran; "Más" va abajo */
+  nav.bottom-nav a.tab{flex:none}
+  nav.bottom-nav a.tab:last-child{margin-top:auto}
+
+  .app .menu{max-width:640px}
+
+  /* Pantalla inicial */
+  div.landing{min-height:100vh;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(360px,460px);grid-template-rows:auto 1fr;column-gap:5rem;align-items:center;justify-content:normal;padding:2.5rem max(2.5rem,calc((100% - 1200px)/2))}
+  div.landing img.brand-img{grid-column:1/-1;height:64px;align-self:start}
+  div.landing>div.l-hero{align-self:center}
+  div.landing>div.l-panel{align-self:center;background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:2.8rem 2.5rem;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  div.landing .l-title{display:block;font-size:2.4rem;margin-bottom:.4rem}
+  div.landing .l-sub{display:block;color:var(--muted);font-size:1.02rem;margin:0 0 1.6rem}
+  div.landing a.btn.primary{background:var(--y);color:#000;padding:1.15rem;font-size:1rem;margin-top:0}
+  div.landing .link.alt{display:block;border:1px solid var(--line);background:var(--s2);color:var(--text);border-radius:var(--r);padding:1.05rem;text-decoration:none;font-weight:600;margin-top:.8rem}
+  div.landing .link.alt:hover{border-color:var(--y);color:var(--y)}
+  div.landing .link.small{font-size:.85rem;margin-top:1.2rem}
+  div.landing .slide .num{font-size:8rem}
+  div.landing .slide h1{font-size:4.2rem}
+  div.landing .slide p{font-size:1.25rem;max-width:34ch}
+
+  /* Registro, login y cuestionarios */
+  div.wizard{max-width:640px;margin:4rem auto;padding:3rem 2.8rem}
+  div.wizard h2{font-size:2.1rem}
+  div.wizard .hint{font-size:.95rem}
+  div.wizard input,div.wizard select,div.wizard textarea{padding:1.05rem 1.15rem;font-size:1.05rem}
+  div.wizard .option{padding:1.1rem 1.25rem;font-size:1.05rem}
+  div.wizard .btn{padding:1.1rem;font-size:.95rem}
+  div.wizard .rp{width:170px}
+  div.wizard .rp-num{font-size:5.4rem}
+}
+
+@media (min-width:1400px){
+  .app .content{max-width:1180px}
+  .app .hscroll{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  .app .hscroll.in{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+  .app .hscroll.qstats{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+}
+
+
+.mhead{display:flex;align-items:center;gap:.6rem;width:100%;background:var(--s2);border:1px solid var(--line);border-left:3px solid var(--y);border-radius:var(--r);color:var(--text);padding:.7rem .9rem;margin-top:.6rem;cursor:pointer;font-family:inherit}
+.mhead span{flex:1;text-align:left;font:700 1.1rem 'Barlow Condensed',sans-serif;letter-spacing:.04em}
+.mhead small{color:var(--muted);font-size:.78rem}
+.mhead svg{color:var(--muted)}

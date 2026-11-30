@@ -63,7 +63,7 @@ export default function MealReminders({ plan }: { plan: NPlan | null }) {
 
       <button className="btn primary" onClick={() => add()}><Icon name="plus" size={16} /> Agregar recordatorio</button>
       {plan && <button className="btn" onClick={fromPlan}>Usar los horarios de mi plan</button>}
-      <p className="hint">Los avisos suenan mientras la app esté abierta, aunque estés en otra pantalla. En el celular, para recibirlos con la app cerrada hace falta convertirla en PWA con notificaciones push.</p>
+      <p className="hint"></p>
     </>
   )
 }

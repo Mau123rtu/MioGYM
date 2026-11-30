@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import Icon from './Icons'
 import { MFIELDS, progressChanged, useProgressData, type MKey, type MRow } from '../lib/progress'
+import ConfirmDialog from './ConfirmDialog'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 const fmtDate = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -17,7 +18,7 @@ export default function Measurements() {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
   const [help, setHelp] = useState(false)
-
+  const [askId, setAskId] = useState<number | null>(null)
   const save = async () => {
     const row: Record<string, number | string> = { user_id: session!.user.id, measured_at: date }
     let n = 0
@@ -37,9 +38,9 @@ export default function Measurements() {
     setMsg({ ok: true, t: 'Medidas guardadas.' }); progressChanged()
   }
 
-  const remove = async (id: number) => {
-    if (!window.confirm('¿Eliminar este registro de medidas?')) return
+    const remove = async (id: number) => {
     await supabase.from('body_measurements').delete().eq('id', id)
+    setAskId(null)
     progressChanged()
   }
 
@@ -117,6 +118,11 @@ export default function Measurements() {
           <button className="mini-ic" onClick={() => remove(r.id)} aria-label="Eliminar"><Icon name="trash" size={16} /></button>
         </div>
       ))}
+            {askId !== null && (
+        <ConfirmDialog title="¿Eliminar este registro?" ok="Sí, eliminar"
+          text="Se borrarán las medidas de esa fecha. Esta acción no se puede deshacer."
+          onCancel={() => setAskId(null)} onOk={() => remove(askId)} />
+      )}
     </>
   )
 }
