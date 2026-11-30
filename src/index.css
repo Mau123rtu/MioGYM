@@ -787,3 +787,7 @@ button.back{background:none;border:0;padding:0;font-family:inherit;cursor:pointe
 .mhead span{flex:1;text-align:left;font:700 1.1rem 'Barlow Condensed',sans-serif;letter-spacing:.04em}
 .mhead small{color:var(--muted);font-size:.78rem}
 .mhead svg{color:var(--muted)}
+
+
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--y);text-decoration:underline;cursor:pointer}
+.linkbtn:hover{filter:brightness(1.15)}

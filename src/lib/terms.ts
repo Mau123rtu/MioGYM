@@ -1,5 +1,5 @@
-export const TERMS_VERSION = '3.4'
-export const TERMS_DATE = '31 de octubre de 2026'
+export const TERMS_VERSION = '3.7'
+export const TERMS_DATE = '30 de Noviembre de 2026'
 const OWNER = 'MioGym Technologies'
 const EMAIL = 'miogym@gmail.com'
 const LAW = 'Apizaco, Tlaxcala, México'

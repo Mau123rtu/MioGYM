@@ -8,6 +8,7 @@ import PasswordField from '../components/PasswordField'
 import { checkPassword } from '../lib/password'
 import { TERMS_VERSION } from './../lib/terms'
 import RulerPicker from '../components/RulerPicker'
+import TermsModal from '../components/TermsModal'
 
 const GOALS = [
   ['masa', 'Ganar masa muscular'], ['grasa', 'Perder grasa corporal'], ['fuerza', 'Ganar fuerza'],
@@ -45,6 +46,7 @@ export default function Onboarding() {
   const [hTouched, setHTouched] = useState(false)
   const [taken, setTaken] = useState({ email: false, user: false })
   const [touched, setTouched] = useState({ email: false, user: false })
+    const [showTerms, setShowTerms] = useState(false)
   const [f, setF] = useState({
     email: '', username: '', password: '',
     name: '', birth: '', goal: '',
@@ -207,10 +209,18 @@ export default function Onboarding() {
           <PasswordField value={f.password} onChange={v => set('password', v)} showRules
             ctx={{ username: f.username, email: f.email }} autoComplete="new-password" />
             
-                      <label className="chkline">
+            <label className="chkline">
             <input type="checkbox" checked={terms} onChange={e => setTerms(e.target.checked)} />
-            <span>He leído y acepto los <Link to="/terminos" target="_blank" rel="noreferrer">Términos y condiciones</Link> y la política de privacidad.</span>
+            <span>He leído y acepto los{' '}
+              <button type="button" className="linkbtn" onClick={e => { e.preventDefault(); e.stopPropagation(); setShowTerms(true) }}>
+                Términos y condiciones
+              </button>{' '}y la política de privacidad.</span>
           </label>
+
+           {showTerms && (
+        <TermsModal accepted={terms} onClose={() => setShowTerms(false)}
+          onAccept={() => { setTerms(true); setShowTerms(false) }} />
+      )}
         </>
       )}
 

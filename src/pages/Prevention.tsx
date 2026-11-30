@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
@@ -6,10 +6,9 @@ import { toArr, type Answers } from '../lib/questionnaires'
 import Icon from '../components/Icons'
 import InjuryCheck, { LEVEL_CLS, LEVEL_PILL, PainSlider, ResultView } from './InjuryCheck'
 import {
-  SIDES, ZONE_LABEL, injuryChanged, modeOf, syncInjuries, useInjury,exerciseAdvice,
+  SIDES, ZONE_LABEL, exerciseAdvice, injuryChanged, modeOf, syncInjuries, useInjury,
   type Report, type Summary, type ZoneKey,
 } from '../lib/injury'
-import { useMemo } from 'react'
 import type { Ex } from '../lib/routine'
 
 const URGENT = 'Si sientes dolor en el pecho, desmayo o dificultad importante para respirar, detén el ejercicio y busca atención médica urgente.'
@@ -77,8 +76,7 @@ function Injuries({ a }: { a: Answers }) {
   )
 }
 
-/*------*/
-
+/* ---------- Qué ejercicios puedo hacer ---------- */
 const MUS: Record<string, string> = {
   pecho: 'Pecho', espalda: 'Espalda', hombros: 'Hombros', brazos: 'Bíceps y tríceps', piernas: 'Piernas y glúteos', abdomen: 'Abdomen',
 }
@@ -90,6 +88,7 @@ const FIT_TEXT = {
 
 function ExerciseGuide({ reports, blocked }: { reports: Report[]; blocked: boolean }) {
   const [t, setT] = useState<'ok' | 'care' | 'avoid'>('ok')
+  const [openG, setOpenG] = useState<Record<string, boolean>>({})
   const adv = useMemo(() => exerciseAdvice(reports), [reports])
 
   if (blocked) return (
@@ -101,7 +100,8 @@ function ExerciseGuide({ reports, blocked }: { reports: Report[]; blocked: boole
 
   const all: Ex[] = [...adv.ok, ...adv.care, ...adv.avoid]
   const list = adv[t]
-  const groups = Array.from(new Set(list.map(e => e.g)))
+  const groups = Object.keys(MUS).filter(g => list.some(e => e.g === g))
+  const allOpen = groups.length > 0 && groups.every(g => openG[`${t}:${g}`])
   const other = reports.some(r => r.status === 'active' && r.zone === 'otra')
 
   return (
@@ -112,7 +112,13 @@ function ExerciseGuide({ reports, blocked }: { reports: Report[]; blocked: boole
         {Object.keys(MUS).map(g => {
           const tot = all.filter(e => e.g === g).length
           const ok = adv.ok.filter(e => e.g === g).length
-          return <span key={g} className="tag" style={{ opacity: ok === 0 ? .5 : 1, borderColor: ok === tot ? '#3fae6a' : undefined }}>{MUS[g]} · {ok}/{tot}</span>
+          return (
+            <button key={g} className="tag"
+              style={{ opacity: ok === 0 ? .5 : 1, borderColor: ok === tot ? '#3fae6a' : undefined, cursor: 'pointer', font: 'inherit' }}
+              onClick={() => setOpenG(o => ({ ...o, [`${t}:${g}`]: true }))}>
+              {MUS[g]} · {ok}/{tot}
+            </button>
+          )
         })}
       </div>
       {other && <div className="warn">Indicaste "otra zona": no podemos filtrar ejercicios automáticamente. Evita todo movimiento que te duela.</div>}
@@ -125,14 +131,34 @@ function ExerciseGuide({ reports, blocked }: { reports: Report[]; blocked: boole
       <p className="hint" style={{ marginTop: 0 }}>{FIT_TEXT[t]}</p>
 
       {list.length === 0 && <p className="hint">Ningún ejercicio en esta categoría.</p>}
-      {groups.map(g => (
-        <div key={g}>
-          <h4 className="ph" style={{ marginTop: '.6rem' }}>{MUS[g]}</h4>
-          {list.filter(e => e.g === g).map(e => (
-            <div className="exrow" key={e.n}><div><b>{e.n}</b></div></div>
-          ))}
-        </div>
-      ))}
+
+      {groups.length > 1 && (
+        <button className="link" style={{ margin: '0 0 .4rem' }} onClick={() => {
+          const next = { ...openG }
+          groups.forEach(g => { next[`${t}:${g}`] = !allOpen })
+          setOpenG(next)
+        }}>
+          {allOpen ? 'Cerrar todos' : 'Abrir todos'}
+        </button>
+      )}
+
+      {groups.map(g => {
+        const items = list.filter(e => e.g === g)
+        const k = `${t}:${g}`
+        const open = !!openG[k]
+        return (
+          <div className="grp" key={g}>
+            <button className="grp-h" aria-expanded={open} onClick={() => setOpenG(o => ({ ...o, [k]: !open }))}>
+              <span>{MUS[g]}</span><small>{items.length}</small><Icon name={open ? 'up' : 'down'} size={18} />
+            </button>
+            {open && (
+              <div className="grp-b">
+                {items.map(e => <div className="exrow" key={e.n}><div><b>{e.n}</b></div></div>)}
+              </div>
+            )}
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -243,7 +269,8 @@ export default function Prevention({ a }: { a: Answers }) {
               </div>
             )
           })}
-           {reports && active.length > 0 && <ExerciseGuide reports={reports} blocked={summary.mode === 'blocked'} />}
+
+          {reports && active.length > 0 && <ExerciseGuide reports={reports} blocked={summary.mode === 'blocked'} />}
 
           <Link to="/app/asistente" state={{ q: 'Revisa mis molestias activas: ¿qué ejercicios debo evitar, cómo cuido la zona y qué técnica debo corregir?' }} className="btn">
             <Icon name="chat" size={16} /> Preguntar al asistente sobre mi molestia
