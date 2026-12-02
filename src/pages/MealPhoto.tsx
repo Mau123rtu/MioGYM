@@ -30,6 +30,7 @@ export default function MealPhoto({ day, defaultMeal, phase, onClose, onSaved }:
 }) {
   const { session } = useAuth()
   const fileRef = useRef<HTMLInputElement>(null)
+  const camRef = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<'form' | 'ing' | 'result'>('form')
   const [meal, setMeal] = useState(defaultMeal)
   const [time, setTime] = useState(new Date().toTimeString().slice(0, 5))
@@ -151,17 +152,24 @@ export default function MealPhoto({ day, defaultMeal, phase, onClose, onSaved }:
         <input type="time" value={time} onChange={e => setTime(e.target.value)} />
       </div>
 
-      <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
-      {img ? (
+            {/* Sin "capture": abre galería y archivos. Con "capture": abre la cámara. */}
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
+      <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={onFile} />
+
+      {img && (
         <div className="mphoto">
           <img src={img.url} alt="Tu comida" />
-          <button className="qbtn" onClick={() => fileRef.current?.click()}><Icon name="camera" size={16} />Cambiar foto</button>
         </div>
-      ) : (
-        <button className="upbox" onClick={() => fileRef.current?.click()}>
-          <Icon name="camera" size={30} /><b>Tomar o elegir foto</b><small>Opcional si calculas por ingredientes</small>
-        </button>
       )}
+      <div className="row" style={{ margin: '.4rem 0' }}>
+        <button type="button" className="btn" style={{ marginTop: 0 }} onClick={() => camRef.current?.click()}>
+          <Icon name="camera" size={16} /> Tomar foto
+        </button>
+        <button type="button" className="btn" style={{ marginTop: 0 }} onClick={() => fileRef.current?.click()}>
+          <Icon name="plus" size={16} /> Mis archivos
+        </button>
+      </div>
+      {!img && <p className="hint" style={{ marginTop: 0 }}>Opcional si calculas por ingredientes.</p>}
 
       <textarea placeholder="Ingredientes o descripción (opcional). Ayuda a la IA a acertar." value={notes} onChange={e => setNotes(e.target.value)} />
 
