@@ -8,6 +8,7 @@ import { generateAi, swapExercise, type AiResult } from '../lib/aiRoutine'
 import { toArr, type Answers } from '../lib/questionnaires'
 import History from './History'
 import { BodyPicker } from '../components/Body'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 
 const MUSCLE: Record<G, string> = {
@@ -147,6 +148,8 @@ export function Library({ onBack, onStart }: { onBack: () => void; onStart: (d: 
   const [open, setOpen] = useState<number | null>(null)
   const [recs, setRecs] = useState<{ row: Saved; tips: Tip[] } | null>(null)
   const [tab, setTab] = useState<'rutinas' | 'historial'>('rutinas')
+  const [askDel, setAskDel] = useState<Saved | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   const load = async () => {
     const { data } = await supabase.from('custom_routines').select('*').order('created_at', { ascending: false })
@@ -154,9 +157,10 @@ export function Library({ onBack, onStart }: { onBack: () => void; onStart: (d: 
   }
   useEffect(() => { load() }, [])
 
-  const remove = async (id: number) => {
-    if (!window.confirm('¿Eliminar esta rutina?')) return
-    await supabase.from('custom_routines').delete().eq('id', id)
+  const remove = async (r: Saved) => {
+    setDeleting(true)
+    await supabase.from('custom_routines').delete().eq('id', r.id)
+    setDeleting(false); setAskDel(null); setOpen(null)
     load()
   }
   const toDay = (r: Saved): PlanDay => ({ weekday: 'Biblioteca', name: `Biblioteca · ${r.name}`, rest: false, exercises: r.exercises })
@@ -200,7 +204,7 @@ export function Library({ onBack, onStart }: { onBack: () => void; onStart: (d: 
             <div className="card" key={r.id}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '.6rem' }}>
                 <div style={{ minWidth: 0 }}>
-                  <h3 style={{ margin: 0 }}>{r.name.replace(/^IA · /, '')}{r.source === 'ia' && <span className="badge" style={{ marginLeft: '.5rem' }}>IA</span>}</h3>
+                  <h3 style={{ margin: 0 }}>{r.name.replace(/^IA · /, '')}{r.source === 'ia' && <span className="badge" style={{ marginLeft: '.5rem' }}>Auto</span>}</h3>
                   <p className="hint" style={{ margin: '.2rem 0 0' }}>{r.exercises.length} ejercicios</p>
                 </div>
                 <button className="btn-ver" onClick={() => onStart(toDay(r))}>Empezar</button>
@@ -210,7 +214,7 @@ export function Library({ onBack, onStart }: { onBack: () => void; onStart: (d: 
               {open === r.id && (
                 <div style={{ marginTop: '.6rem' }}>
                   {r.exercises.map((e, i) => (
-                    <div className="exrow" key={e.name}>
+                    <div className="exrow" key={`${e.name}-${i}`}>
                       <span className="n">{i + 1}</span>
                       <div><b>{e.name}</b><small>{e.sets} series × {e.reps}</small></div>
                     </div>
@@ -221,13 +225,19 @@ export function Library({ onBack, onStart }: { onBack: () => void; onStart: (d: 
               <div className="qrow" style={{ marginTop: '.7rem' }}>
                 <button className="qbtn" onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? 'Ocultar' : 'Ver ejercicios'}</button>
                 <button className="qbtn" onClick={() => { setEditing(r); setMode('build') }}><Icon name="pencil" size={16} />Editar</button>
-                <button className="qbtn" onClick={() => remove(r.id)}><Icon name="trash" size={16} />Eliminar</button>
+                <button className="qbtn danger" onClick={() => setAskDel(r)}><Icon name="trash" size={16} />Eliminar</button>
               </div>
             </div>
           ))}
 
           <button className="btn primary" onClick={() => { setEditing(null); setMode('build') }}>Crear rutina</button>
         </>
+      )}
+
+      {askDel && (
+        <ConfirmDialog title="¿Eliminar esta rutina?" ok="Sí, eliminar" busy={deleting}
+          text={`Se borrará "${askDel.name.replace(/^IA · /, '')}" de tu biblioteca. Tu historial de entrenamientos no se borra. Esta acción no se puede deshacer.`}
+          onCancel={() => setAskDel(null)} onOk={() => remove(askDel)} />
       )}
     </>
   )

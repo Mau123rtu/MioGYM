@@ -7,6 +7,9 @@ import Icon from '../components/Icons'
 import SupplementAdd from './SupplementAdd'
 import { KINDS, LEVEL_LABEL, analyzeItem, dayCheck, timingTips, type Ctx, type Kind, type SuppItem, type SuppLog, type Tip } from '../lib/suppDb'
 import { safeInsert } from '../lib/offline'
+import ConfirmDialog from '../components/ConfirmDialog'
+import '../components/confirm.css'
+
 
 const TIMINGS: [string, string][] = [
   ['pre', 'Antes de entrenar'], ['durante', 'Durante el entreno'], ['post', 'Después de entrenar'],
@@ -125,7 +128,7 @@ function Analysis({ item, ctx, onBack, onTake, onDelete }: {
       )}
 
       <button className="btn primary" onClick={onTake}>Lo tomé</button>
-      <button className="btn dlg-out" onClick={onDelete}><Icon name="trash" size={16} /> Eliminar suplemento</button>
+            <button className="btn-danger" onClick={onDelete}><Icon name="trash" size={16} /> Eliminar suplemento</button>
       <p className="hint">Información educativa basada en reglas generales; no sustituye la orientación de un médico, farmacéutico o dietista.</p>
     </>
   )
@@ -136,7 +139,8 @@ export default function Supplements({ a }: { a: Answers }) {
   const { profile, session } = useAuth()
   const age = calcAge(profile?.birth_date ?? null)
   const ctx: Ctx = { age, medication: a.medicacion === 'si' }
-
+  const [askItem, setAskItem] = useState<SuppItem | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [tab, setTab] = useState<'hoy' | 'mis' | 'consejos'>('hoy')
   const [items, setItems] = useState<SuppItem[] | null>(null)
   const [logs, setLogs] = useState<SuppLog[]>([])
@@ -187,11 +191,12 @@ export default function Supplements({ a }: { a: Answers }) {
 
   const removeLog = async (id: number) => { await supabase.from('supplement_logs').delete().eq('id', id); loadLogs() }
 
-  const removeItem = async (it: SuppItem) => {
-    if (!window.confirm('¿Eliminar este suplemento? Tu historial de tomas se conserva.')) return
+    const removeItem = async (it: SuppItem) => {
+    setDeleting(true)
     if (it.photo_path) await supabase.storage.from('supplement-photos').remove([it.photo_path])
     await supabase.from('supplement_items').delete().eq('id', it.id)
-    setScreen(null); loadItems()
+    setDeleting(false); setAskItem(null); setScreen(null)
+    loadItems()
   }
 
   /* ---- Pantallas ---- */
@@ -218,10 +223,15 @@ export default function Supplements({ a }: { a: Answers }) {
     </div>
   )
 
-  if (detail) return (
+    if (detail) return (
     <>
-      <Analysis item={detail} ctx={ctx} onBack={() => setScreen(null)} onTake={() => openTake(detail)} onDelete={() => removeItem(detail)} />
+      <Analysis item={detail} ctx={ctx} onBack={() => setScreen(null)} onTake={() => openTake(detail)} onDelete={() => setAskItem(detail)} />
       {takeDialog}
+      {askItem && (
+        <ConfirmDialog title="¿Eliminar este suplemento?" ok="Sí, eliminar" busy={deleting}
+          text={`Se borrará "${askItem.name}" de tu lista. Tu historial de tomas se conserva. Esta acción no se puede deshacer.`}
+          onCancel={() => setAskItem(null)} onOk={() => removeItem(askItem)} />
+      )}
     </>
   )
 

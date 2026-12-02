@@ -1,0 +1,22 @@
+.cd-bg{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:1.2rem}
+.cd{width:100%;max-width:380px;background:#141414;border:1px solid #2a2a2a;border-top:3px solid #ffd400;border-radius:14px;padding:1.5rem 1.3rem 1.3rem;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.7);color:#f5f5f5}
+.cd.danger{border-top-color:#e5484d}
+.cd-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;margin:0 auto .9rem;background:#1c1805;border:1px solid #ffd400;color:#ffd400}
+.cd.danger .cd-ic{background:#210f10;border-color:#e5484d;color:#ff9a9d}
+.cd h3{font:700 1.5rem 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.03em;margin:0 0 .5rem}
+.cd p{color:#bdbdbd;font-size:.92rem;line-height:1.5;margin:0 0 1.1rem}
+.cd-btn{display:block;width:100%;padding:.95rem;border-radius:10px;border:1px solid #2a2a2a;background:#1d1d1d;color:#f5f5f5;font:600 .85rem 'Inter',sans-serif;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;margin-top:.6rem}
+.cd-btn.main{background:#ffd400;border-color:#ffd400;color:#000;font-weight:700}
+.cd-btn.del{background:transparent;border-color:#5a2427;color:#ff9a9d}
+.cd-btn.del:hover:not(:disabled){background:#2a1517}
+.cd-btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* Botón Eliminar de las tarjetas */
+.qbtn.danger{color:#ff9a9d;border:1px solid #5a2427;background:transparent}
+.qbtn.danger svg{color:#ff9a9d}
+.qbtn.danger:hover{background:#2a1517}
+
+
+
+.btn-danger{display:flex;align-items:center;justify-content:center;gap:.5rem;width:100%;padding:.95rem;margin-top:.8rem;border-radius:10px;border:1px solid #5a2427;background:transparent;color:#ff9a9d;font:600 .85rem 'Inter',sans-serif;text-transform:uppercase;letter-spacing:.08em;cursor:pointer}
+.btn-danger:hover{background:#2a1517}
